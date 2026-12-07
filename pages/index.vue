@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { DragDropProvider, DragOverlay, PointerSensor, type DragEndEvent, type DragStartEvent } from "@dnd-kit/vue";
-import { useForm, useRouter } from "@void/vue";
+import { Link, useForm, useRouter } from "@void/vue";
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from "vue";
 import { FetchError, fetch } from "void/client";
 import { moveTo, type ReorderSource, type ReorderTarget } from "../client/dashboard-reorder";
@@ -428,9 +428,9 @@ async function removeSelection() {
     <div v-if="props.query || hasSelection" class="list-controls">
       <div v-if="props.query" class="search-query">
         <p>「{{ props.query }}」の検索結果</p>
-        <a class="button size-icon" href="/" aria-label="検索を解除" title="検索を解除">
+        <Link class="button size-icon" href="/" aria-label="検索を解除" title="検索を解除">
           <ActionIcon name="close" />
-        </a>
+        </Link>
       </div>
       <div v-if="hasSelection" class="selection-actions" role="group" aria-label="選択したブックマークの操作">
         <button class="button type-plain" type="button" :disabled="editingPending" @click="clearBookmarkSelection">

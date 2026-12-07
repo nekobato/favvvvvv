@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from "@void/vue";
+import { Link, useForm } from "@void/vue";
 import { onMounted, ref, useTemplateRef } from "vue";
 import ActionIcon from "../../components/ActionIcon.vue";
 import WorkspaceHeader from "../../components/WorkspaceHeader.vue";
@@ -53,11 +53,11 @@ async function createCollection() {
     <p class="workspace-message" role="status">{{ status }}</p>
     <ul v-if="props.collections.length" class="collections" role="list">
       <li v-for="collection in props.collections" :key="collection.id">
-        <a class="collection" :href="`/collections/${collection.id}`">
+        <Link class="collection" :href="`/collections/${collection.id}`">
           <span>{{ collection.name }}</span>
           <span class="count">{{ collection.total }} 件</span>
           <ActionIcon name="next" />
-        </a>
+        </Link>
       </li>
     </ul>
     <p v-else class="workspace-message">コレクションはまだありません。</p>

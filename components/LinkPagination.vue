@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from "@void/vue";
 import ActionIcon from "./ActionIcon.vue";
 
 const props = defineProps<{ path: string; page: number; pageCount: number }>();
@@ -6,20 +7,20 @@ const props = defineProps<{ path: string; page: number; pageCount: number }>();
 
 <template>
   <nav v-if="props.pageCount > 1" class="pagination" aria-label="ページ">
-    <a
+    <Link
       v-if="props.page > 1" class="button size-icon"
       :href="props.page === 2 ? props.path : `${props.path}?page=${props.page - 1}`"
       aria-label="前へ" title="前のページ"
     >
       <ActionIcon name="previous" />
-    </a>
+    </Link>
     <span>{{ props.page }} / {{ props.pageCount }}</span>
-    <a
+    <Link
       v-if="props.page < props.pageCount" class="button size-icon" :href="`${props.path}?page=${props.page + 1}`"
       aria-label="次へ" title="次のページ"
     >
       <ActionIcon name="next" />
-    </a>
+    </Link>
   </nav>
 </template>
 

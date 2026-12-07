@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useRouter } from "@void/vue";
 import { computed, shallowRef, ref, useTemplateRef, watch } from "vue";
 import { FetchError, fetch } from "void/client";
 import { maxBookmarkSearchLength, normalizeBookmarkQuery, type BookmarkSearchResult } from "../shared/bookmarks";
 import ActionIcon from "./ActionIcon.vue";
 
 const props = defineProps<{ query: string; userId: string }>();
+const router = useRouter();
 const dialog = useTemplateRef<HTMLDialogElement>("dialog");
 const input = useTemplateRef<HTMLInputElement>("input");
 const list = useTemplateRef<HTMLUListElement>("list");
@@ -77,6 +79,11 @@ function close() {
   dialog.value?.close();
 }
 
+function showSearchResults() {
+  close();
+  void router.visit({ pathname: "/", query: { q: text.value } });
+}
+
 function closeOnEscape(event: KeyboardEvent) {
   if (event.isComposing) return;
   event.preventDefault();
@@ -113,7 +120,7 @@ defineExpose({ open });
     </div>
     <form
       id="bookmark-search-form" class="form" action="/" method="get" role="search" aria-labelledby="search-title"
-      @submit="close"
+      @submit.prevent="showSearchResults"
     >
       <label class="sr-only" for="search">タイトルまたは URL を検索</label>
       <input

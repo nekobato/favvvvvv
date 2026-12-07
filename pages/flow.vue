@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from "@void/vue";
+import { Link, useForm } from "@void/vue";
 import { computed, nextTick, onMounted, ref, useTemplateRef } from "vue";
 import ActionIcon from "../components/ActionIcon.vue";
 import LinkPagination from "../components/LinkPagination.vue";
@@ -126,10 +126,10 @@ async function addLink() {
       </div>
     </form>
     <p v-else-if="props.collections.length" class="workspace-message">すべてのコレクションに追加済みです。</p>
-    <p v-else class="workspace-message"><a href="/collections">コレクションを作成</a></p>
+    <p v-else class="workspace-message"><Link href="/collections">コレクションを作成</Link></p>
     <ul v-if="selected?.collectionIds.length" class="memberships" aria-label="追加済みのコレクション">
       <li v-for="id in selected.collectionIds" :key="id">
-        <a :href="`/collections/${id}`">{{ collectionNames.get(id) }}</a>
+        <Link :href="`/collections/${id}`">{{ collectionNames.get(id) }}</Link>
       </li>
     </ul>
   </dialog>

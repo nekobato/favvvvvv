@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from "@void/vue";
+import { Link, useForm } from "@void/vue";
 import { ref } from "vue";
 import ActionIcon from "../../components/ActionIcon.vue";
 import LinkPagination from "../../components/LinkPagination.vue";
@@ -33,7 +33,7 @@ async function removeLink(linkId: string) {
 <template>
   <WorkspaceHeader :email="props.email" section="collections" />
   <main class="workspace">
-    <a class="back" href="/collections"><ActionIcon name="previous" />コレクション</a>
+    <Link class="back" href="/collections"><ActionIcon name="previous" />コレクション</Link>
     <h1>{{ props.collection.name }}</h1>
     <p class="workspace-message" role="status">{{ status }}</p>
     <p v-if="add.error || remove.error" class="error" role="alert">{{ add.error?.message || remove.error?.message }}</p>
@@ -59,7 +59,7 @@ async function removeLink(linkId: string) {
         </button>
       </template>
     </SavedLinkItems>
-    <p v-else class="workspace-message"><a href="/flow">フローリスト</a>からリンクを追加できます。</p>
+    <p v-else class="workspace-message"><Link href="/flow">フローリスト</Link>からリンクを追加できます。</p>
     <LinkPagination :path="path" :page="props.page" :page-count="props.pageCount" />
   </main>
 </template>

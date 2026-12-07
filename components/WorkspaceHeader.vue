@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from "@void/vue";
 import { ref } from "vue";
 import { auth } from "void/client";
 import ActionIcon from "./ActionIcon.vue";
@@ -26,9 +27,9 @@ async function signOut() {
   <header class="masthead">
     <p class="brand"><span class="brand-mark" aria-hidden="true"></span>favvvvvv</p>
     <nav class="navigation" aria-label="メインナビゲーション">
-      <a href="/" :aria-current="props.section === 'dashboard' ? 'page' : undefined">Dashboard</a>
-      <a href="/flow" :aria-current="props.section === 'flow' ? 'page' : undefined">フローリスト</a>
-      <a href="/collections" :aria-current="props.section === 'collections' ? 'true' : undefined">コレクション</a>
+      <Link href="/" :aria-current="props.section === 'dashboard' ? 'page' : undefined">Dashboard</Link>
+      <Link href="/flow" :aria-current="props.section === 'flow' ? 'page' : undefined">フローリスト</Link>
+      <Link href="/collections" :aria-current="props.section === 'collections' ? 'true' : undefined">コレクション</Link>
     </nav>
     <div class="account">
       <span class="email" :title="props.email">{{ props.email }}</span>
