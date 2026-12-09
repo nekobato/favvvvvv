@@ -14,7 +14,8 @@ export const loader = defineHandler(async (c) => {
     readSavedLinkPage(c.env.DB, user.id, c.req.query("page")),
     listCollections(c.env.DB, user.id),
   ]);
-  return { ...flow, collections, email: user.email };
+  const duplicateUrl = c.get("flowDuplicateUrl");
+  return { ...flow, collections, email: user.email, duplicateUrl: typeof duplicateUrl === "string" ? duplicateUrl : null };
 });
 
 export type Props = InferProps<typeof loader>;
@@ -23,8 +24,9 @@ export const actions = {
   capture: defineHandler.withValidator({ body: z.object({ url: bookmarkUrl }) })(async (c, { body }) => {
     const user = getAllowedUser(c.env);
     if (!user) return c.text("ログインし直してください。", 403);
-    await captureLink(c.env, user.id, body.url);
-    return c.redirect("/flow", 303);
+    const created = await captureLink(c.env, user.id, body.url);
+    if (created) return c.redirect("/flow", 303);
+    c.set("flowDuplicateUrl", body.url);
   }),
   addToCollection: defineHandler.withValidator({
     body: z.object({ collectionId: z.uuid(), linkId: z.uuid() }),

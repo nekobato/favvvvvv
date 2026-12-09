@@ -73,11 +73,11 @@ export async function captureLink(env: LinkPreviewEnv & { DB: D1Database }, user
       SELECT 'link.captured', user_id, id FROM saved_links WHERE id = ? AND user_id = ?
     `).bind(id, userId),
   ]);
-  if (!inserted.results.length) return;
+  if (!inserted.results.length) return false;
 
   try {
     const preview = await fetchLinkPreview(env, url);
-    if (!preview) return;
+    if (!preview) return true;
     await db.prepare(`
       UPDATE saved_links SET title = ?, thumbnail_type = ?, thumbnail = ? WHERE id = ? AND user_id = ?
     `).bind(
@@ -90,6 +90,7 @@ export async function captureLink(env: LinkPreviewEnv & { DB: D1Database }, user
   } catch {
     // The capture is already committed. Its URL and fallback title remain available.
   }
+  return true;
 }
 
 export async function addCollectionEntry(db: D1Database, userId: string, collectionId: string, linkId: string) {

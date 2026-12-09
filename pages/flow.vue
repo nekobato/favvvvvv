@@ -10,6 +10,12 @@ import type { SavedLink } from "../shared/collections";
 import { readShareFragment } from "../shared/share";
 import type { Props } from "./flow.server";
 
+type Feedback =
+  | { kind: "info"; message: string }
+  | { kind: "saved" }
+  | { kind: "duplicate"; url: string }
+  | { kind: "error"; detail?: string };
+
 const props = defineProps<Props>();
 const capture = useForm("/flow?capture", { url: "" }, { throwOnError: false });
 const add = useForm("/flow?addToCollection", { linkId: "", collectionId: "" }, { throwOnError: false });
@@ -17,7 +23,7 @@ const picker = useTemplateRef<HTMLDialogElement>("picker");
 const captureInput = useTemplateRef<HTMLInputElement>("captureInput");
 const ready = ref(false);
 const selected = ref<SavedLink>();
-const status = ref("");
+const feedback = ref<Feedback>();
 const collectionNames = computed(() => new Map(props.collections.map(({ id, name }) => [id, name])));
 const available = computed(() => props.collections.filter(({ id }) => !selected.value?.collectionIds.includes(id)));
 
@@ -26,23 +32,37 @@ onMounted(() => {
   const input = captureInput.value;
   if (url && input && !input.value) {
     input.value = url;
-    status.value = "共有された URL を確認して追加できます。";
+    feedback.value = { kind: "info", message: "共有された URL を確認して追加できます。" };
   } else if (url === "") {
-    status.value = "共有内容に HTTP または HTTPS の URL が見つかりませんでした。";
+    feedback.value = { kind: "info", message: "共有内容に HTTP または HTTPS の URL が見つかりませんでした。" };
   }
   ready.value = true;
 });
 
+function clearCaptureFeedback() {
+  feedback.value = undefined;
+  capture.clearErrors("url");
+}
+
 async function captureUrl() {
   const input = captureInput.value;
-  if (!input) return;
-  status.value = "";
+  if (!input || capture.pending) return;
+  feedback.value = undefined;
   capture.data.url = input.value;
-  await capture.post();
-  if (capture.wasSuccessful) {
-    input.value = "";
-    input.focus();
+  try {
+    await capture.post();
+    if (capture.wasSuccessful) {
+      feedback.value = props.duplicateUrl ? { kind: "duplicate", url: props.duplicateUrl } : { kind: "saved" };
+      input.value = "";
+    } else {
+      const detail = capture.errors.url || (capture.error?.status === 403 ? capture.error.message : undefined);
+      feedback.value = { kind: "error", detail };
+    }
+  } catch {
+    feedback.value = { kind: "error" };
   }
+  await nextTick();
+  input.focus();
 }
 
 async function chooseCollection(item: SavedLink) {
@@ -56,10 +76,10 @@ async function chooseCollection(item: SavedLink) {
 }
 
 async function addLink() {
-  status.value = "";
+  feedback.value = undefined;
   await add.post();
   if (add.wasSuccessful) {
-    status.value = "コレクションに追加しました。";
+    feedback.value = { kind: "info", message: "コレクションに追加しました。" };
     picker.value?.close();
   }
 }
@@ -75,7 +95,8 @@ async function addLink() {
         id="capture-url" ref="captureInput" class="input" type="url" name="url"
         :maxlength="maxBookmarkUrlLength" placeholder="https://…" required :disabled="capture.pending"
         :aria-invalid="!!capture.errors.url"
-        :aria-describedby="capture.errors.url ? 'capture-error' : undefined"
+        :aria-describedby="feedback?.kind === 'error' ? 'flow-feedback' : undefined"
+        @input="clearCaptureFeedback"
       />
       <button
         class="button size-icon type-primary" type="submit" aria-label="リンクを追加" title="リンクを追加"
@@ -84,10 +105,23 @@ async function addLink() {
         <ActionIcon name="add" />
       </button>
     </form>
-    <p v-if="capture.errors.url || capture.error" id="capture-error" class="error" role="alert">
-      {{ capture.errors.url || capture.error?.message }}
+    <p
+      id="flow-feedback" class="workspace-message feedback" role="status" aria-atomic="true"
+      :class="{ 'is-saved': feedback?.kind === 'saved', 'is-error': feedback?.kind === 'error' }"
+    >
+      <template v-if="capture.pending">リンクを追加しています…</template>
+      <template v-else-if="feedback?.kind === 'saved'"><ActionIcon name="check" /> 保存しました</template>
+      <template v-else-if="feedback?.kind === 'duplicate'">
+        登録済み ·
+        <a :href="feedback.url" target="_blank" rel="noopener noreferrer" aria-label="開く（新しいタブ）">
+          開く <ActionIcon name="external" />
+        </a>
+      </template>
+      <template v-else-if="feedback?.kind === 'error'">
+        保存できませんでした<span v-if="feedback.detail">。{{ feedback.detail }}</span>
+      </template>
+      <template v-else>{{ feedback?.message }}</template>
     </p>
-    <p class="workspace-message" role="status">{{ capture.pending ? "リンクを追加しています…" : status }}</p>
     <SavedLinkItems v-if="props.links.length" :items="props.links">
       <template #default="{ item }">
         <button
@@ -136,6 +170,25 @@ async function addLink() {
 </template>
 
 <style scoped>
+.feedback {
+  margin-block-start: 8px;
+}
+
+.feedback.is-saved {
+  color: var(--accent);
+}
+
+.feedback.is-error {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.feedback svg {
+  inline-size: 16px;
+  block-size: 16px;
+  vertical-align: -3px;
+}
+
 .picker-heading {
   display: flex;
   justify-content: space-between;
