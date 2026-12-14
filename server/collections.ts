@@ -58,16 +58,17 @@ export async function readSavedLinkPage(
   return { links, page, pageCount };
 }
 
-export async function captureLink(env: LinkPreviewEnv & { DB: D1Database }, userId: string, url: string) {
+/** Save a new link before fetching its preview, keeping any title the user supplied. */
+export async function captureLink(env: LinkPreviewEnv & { DB: D1Database }, userId: string, url: string, title = "") {
   const { DB: db } = env;
   const id = crypto.randomUUID();
-  const fallbackTitle = bookmarkTitle("", url);
+  const initialTitle = bookmarkTitle(title, url);
   const [inserted] = await db.batch([
     db.prepare(`
       INSERT INTO saved_links (id, user_id, title, url, created_at) VALUES (?, ?, ?, ?, ?)
       ON CONFLICT(user_id, url) DO NOTHING
       RETURNING id
-    `).bind(id, userId, fallbackTitle, url, Date.now()),
+    `).bind(id, userId, initialTitle, url, Date.now()),
     db.prepare(`
       INSERT INTO audit_events (event, user_id, link_id)
       SELECT 'link.captured', user_id, id FROM saved_links WHERE id = ? AND user_id = ?
@@ -78,19 +79,37 @@ export async function captureLink(env: LinkPreviewEnv & { DB: D1Database }, user
   try {
     const preview = await fetchLinkPreview(env, url);
     if (!preview) return true;
+    // Another tab may have renamed the link while its preview was loading.
     await db.prepare(`
-      UPDATE saved_links SET title = ?, thumbnail_type = ?, thumbnail = ? WHERE id = ? AND user_id = ?
+      UPDATE saved_links
+      SET title = CASE WHEN title = ? THEN ? ELSE title END, thumbnail_type = ?, thumbnail = ?
+      WHERE id = ? AND user_id = ?
     `).bind(
-      preview.title || fallbackTitle,
+      initialTitle,
+      title || preview.title || initialTitle,
       preview.thumbnail?.type ?? null,
       preview.thumbnail?.bytes ?? null,
       id,
       userId,
     ).run();
   } catch {
-    // The capture is already committed. Its URL and fallback title remain available.
+    // The URL and initial title are already saved.
   }
   return true;
+}
+
+/** Rename an owned link and record the change in the same transaction. */
+export async function renameSavedLink(db: D1Database, userId: string, linkId: string, title: string) {
+  const [updated] = await db.batch([
+    db.prepare(`
+      UPDATE saved_links SET title = ? WHERE id = ? AND user_id = ? RETURNING id
+    `).bind(title, linkId, userId),
+    db.prepare(`
+      INSERT INTO audit_events (event, user_id, link_id)
+      SELECT 'link.updated', user_id, id FROM saved_links WHERE id = ? AND user_id = ?
+    `).bind(linkId, userId),
+  ]);
+  return updated.results.length > 0;
 }
 
 export async function addCollectionEntry(db: D1Database, userId: string, collectionId: string, linkId: string) {

@@ -17,7 +17,7 @@ const entries = computed(() => props.items.map((item) => ({ item, host: new URL(
         <span v-else class="thumbnail fallback" aria-hidden="true">{{ host.charAt(0).toUpperCase() }}</span>
         <span class="details">
           <strong class="title">{{ item.title }}</strong>
-          <span class="address" :title="item.url">{{ host }}</span>
+          <span class="address" :title="item.url">{{ props.grid ? host : item.url }}</span>
         </span>
       </a>
       <div class="actions"><slot :item="item" /></div>
@@ -79,16 +79,22 @@ const entries = computed(() => props.items.map((item) => ({ item, host: new URL(
 }
 
 .title {
-  overflow: hidden;
   font-weight: 680;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .address {
-  overflow: hidden;
   color: var(--muted);
   font-size: 13px;
+}
+
+.title,
+.address {
+  overflow-wrap: anywhere;
+}
+
+.type-grid .title,
+.type-grid .address {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -121,5 +127,37 @@ const entries = computed(() => props.items.map((item) => ({ item, host: new URL(
 
 .type-grid .actions {
   justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .links:not(.type-grid) {
+    gap: 20px;
+  }
+
+  .links:not(.type-grid) .entry {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(40px, auto) auto;
+  }
+
+  .links:not(.type-grid) .link {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    row-gap: 4px;
+  }
+
+  .links:not(.type-grid) .details {
+    display: contents;
+  }
+
+  .links:not(.type-grid) .address {
+    grid-column: 1 / -1;
+  }
+
+  .links:not(.type-grid) .actions {
+    grid-column: 3;
+    grid-row: 1;
+  }
 }
 </style>

@@ -119,6 +119,7 @@ export const auditEvents = sqliteTable("audit_events", {
       "section.updated",
       "section.deleted",
       "link.captured",
+      "link.updated",
       "collection.created",
       "collection.link_added",
       "collection.link_removed",
